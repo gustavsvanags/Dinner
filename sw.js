@@ -1,6 +1,6 @@
 // Vienkāršs servisa darbinieks: vispirms mēģina internetu (lai cenas vienmēr ir jaunākās),
 // bet bez interneta atver pēdējo saglabāto versiju.
-const CACHE = "vakarinas-v2";
+const CACHE = "vakarinas-v3";
 self.addEventListener("install", e => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {

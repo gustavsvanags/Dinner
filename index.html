@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8c1d40">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vakariņas">
+<title>Ko ēdam vakariņās</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="claude:search" content="Vakariņu izvēles lietotne telefonam: piecas vakariņu idejas no lielas recepšu kolekcijas, tostarp viena asāka, viena tradicionāla un viena īpaša, ar izmaksām pēc Rimi cenām. Atver pilnu recepti ar sastāvdaļām, garšvielām un soļiem, saliec plānu un iepirkumu sarakstu. A mobile dinner picker and meal planner with recipes and grocery prices.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE warm, kitchen-table, quick. IDEA a hand of recipe cards dealt on the table, each with a Rimi price tag.
+   PICTURE the five dealt cards; the recipe opens as a full-screen card on phones. COLOUR beetroot band, white table, mustard price tags, chili red for Gustavs, dill green for Elza.
+   TYPE Rubik for names and prices, Nunito Sans for text. LAYOUT sticky beet tab bar, one column of cards on phones, grid on wide screens. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#18110f);--ink:light-dark(#241a1e,#f4ecee);--mut:light-dark(#6c5d63,#b9a9af);--beet:light-dark(#8c1d40,#5a1028);--beet2:light-dark(#f7e6ec,#2a1a20);--mus:#f2b632;--dill:light-dark(#2f7d4a,#6cc48a);--chili:light-dark(#c2410c,#fb8a4c);--card:light-dark(#fff,#221a1d);--line:light-dark(#eadde2,#3a2c31);--lnk:light-dark(#8c1d40,#f2b632)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3,.num{font-family:Rubik,system-ui,sans-serif;font-weight:700;line-height:1.1;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible,li:focus-visible{outline:3px solid var(--mus);outline-offset:2px}
+.band{padding:clamp(16px,3vw,40px) max(4vw,14px)}.wrap{max-width:1240px;margin:0 auto}
+.note{font-size:13px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--beet);color:#fff;padding:calc(14px + env(safe-area-inset-top)) max(4vw,14px) 0}
+header h1{font-size:clamp(26px,4vw,40px);text-wrap:balance}
+header p{margin:4px 0 12px;opacity:.85;font-size:15px}
+nav{display:flex;gap:4px;position:sticky;top:0;z-index:5;background:var(--beet);padding:0 max(4vw,14px)}
+nav .in{display:flex;gap:4px;max-width:1240px;margin:0 auto;width:100%}
+nav button{flex:1;background:transparent;border:0;color:#fff;border-radius:12px 12px 0 0;font-family:Rubik;font-weight:500;opacity:.8;padding:0 8px;font-size:15px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+@media(min-width:700px){nav button{flex:0 0 auto;padding:0 18px}}
+.cnt{display:inline-block;background:var(--mus);color:#241a1e;border-radius:99px;font-size:13px;padding:0 7px;margin-left:4px}
+</style>
+<header><div class="wrap">
+<h1>Ko šovakar ēdam?</h1>
+<p>Pieci ēdieni no Rimi receptēm ar Rimi cenām: viens Gustavam, viens Elzai un viens īpašam vakaram.</p>
+</div></header>
+<nav role="tablist"><div class="in">
+<button role="tab" data-tab="pick" aria-selected="true">Šodienas 5</button>
+<button role="tab" data-tab="plan">Plāns <span class="cnt" id="pcnt">0</span></button>
+<button role="tab" data-tab="prices">Cenas</button>
+</div></nav>
+
+<style>
+.bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.bar .big{grid-column:1/-1}
+.bar label{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--mut)}
+.bar select{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 8px;font-size:16px;color:var(--ink);width:100%}
+@media(min-width:760px){.bar{display:flex;flex-wrap:wrap;align-items:end}.bar .big{grid-column:auto}.bar select{width:auto}}
+.big{background:var(--mus);border-color:var(--mus);color:#241a1e;font-family:Rubik;font-weight:700;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 2px 0 var(--line);animation:deal .35s ease both}
+.card.g{border-top:6px solid var(--chili)}.card.e{border-top:6px solid var(--dill)}.card.f{border-top:6px solid var(--mus)}
+@keyframes deal{from{opacity:0;transform:translateY(10px) rotate(-1deg)}}
+.who{font-family:Rubik;font-weight:700;font-size:13px;align-self:flex-start;border-radius:99px;padding:3px 11px}
+.who.g{background:var(--chili);color:#fff}.who.e{background:var(--dill);color:#fff}.who.f{background:var(--mus);color:#241a1e}
+.card h3{font-size:21px;text-wrap:balance}
+.tags{display:flex;gap:6px;flex-wrap:wrap;font-size:13px}.tags span{background:var(--beet2);border-radius:99px;padding:2px 10px}
+.pr{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.pr .num{font-size:28px}.pr small{color:var(--mut);font-size:14px}
+.acts{display:flex;gap:8px;margin-top:auto}.acts button{flex:1}
+.acts .go{background:var(--beet);border-color:var(--beet);color:#fff;font-weight:700}
+.empty{padding:30px;text-align:center;color:var(--mut);border:2px dashed var(--line);border-radius:16px}
+</style>
+<main>
+<section class="band" id="pick"><div class="wrap">
+<div class="bar">
+<button class="big" id="deal">Rādīt 5 jaunus ēdienus</button>
+<label>Laiks līdz<select id="ftime"><option value="999">jebkāds</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 h</option></select></label>
+<label>Cena līdz<select id="fprice"><option value="999">jebkāda</option><option value="6">€6</option><option value="8">€8</option><option value="10">€10</option><option value="14">€14</option></select></label>
+<label>Ēdiens<select id="fveg"><option value="all">viss</option><option value="veg">tikai veģetārs</option></select></label>
+<label>Cilvēki<select id="fppl"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+</div>
+<div class="grid" id="cards"></div>
+<p class="note" style="margin-top:16px"><span id="srcnote"></span> Cenā ieskaitīts tikai receptē izmantotais daudzums; garšvielas, mērces un eļļa nav ieskaitītas. Cenas filtrs neattiecas uz īpašajām vakariņām.</p>
+</div></section>
+
+<style>
+.plan{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:28px}
+@media(max-width:800px){.plan{grid-template-columns:1fr}}
+.plan h2{font-size:23px;margin-bottom:12px}
+.meal{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:6px 0}
+.meal .open{border:0;background:none;text-align:left;padding:0;color:var(--lnk);font-weight:700;flex:1}
+.meal .rm{min-height:40px;font-size:14px}
+.tot{background:var(--dill);color:#fff;border-radius:16px;padding:14px 16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.tot .num{font-size:clamp(28px,6vw,36px)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+td.r,th.r{text-align:right;white-space:nowrap}
+.spl{margin:8px 0 0;padding-left:18px;font-size:14px}.spl b{font-weight:700}
+</style>
+<section class="band" id="plan" hidden><div class="wrap plan">
+<div><h2>Izvēlētās vakariņas</h2><div id="meals"></div>
+<p class="note">Uzspied uz nosaukuma, lai atkal atvērtu recepti.</p></div>
+<div><h2>Iepirkumu saraksts</h2>
+<div class="tot"><span>Kopā Rimi</span><span class="num" id="total">€0,00</span></div>
+<table><thead><tr><th>Produkts</th><th class="r">Daudzums</th><th class="r">Cena</th></tr></thead><tbody id="shop"></tbody></table>
+<div id="spices"></div>
+<p><button id="copy" style="width:100%">Kopēt iepirkumu sarakstu</button></p><p class="note" id="copied"></p>
+</div></div></section>
+
+<style>
+.pt input{width:6em;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);text-align:right;padding:0 8px;font-size:16px}
+.pt input.ed{border-color:var(--mus);border-width:2px}
+.ph{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.ph input[type=search]{min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);font-size:16px;width:100%}
+@media(min-width:700px){.ph input[type=search]{width:280px}}
+</style>
+<section class="band" id="prices" hidden><div class="wrap">
+<div class="ph"><h2 style="font-size:23px">Rimi cenas</h2><input type="search" id="q" placeholder="Meklēt produktu"></div>
+<p class="note" id="pnote"></p>
+<table class="pt"><thead><tr><th>Produkts</th><th class="r">Cena</th></tr></thead><tbody id="ptab"></tbody></table>
+<p><button id="reset" style="width:100%">Atcelt manus labojumus</button></p>
+</div></section>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(20,10,14,.55);display:flex;justify-content:center;align-items:flex-start;overflow-y:auto;overscroll-behavior:contain;padding:24px 12px;z-index:10}
+.ov[hidden]{display:none}
+.sheet{background:var(--bg);border-radius:20px;max-width:760px;width:100%;padding:clamp(18px,3vw,32px);position:relative;animation:deal .3s ease both}
+@media(max-width:640px){.ov{padding:0}.sheet{border-radius:0;min-height:100%;padding:calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}}
+.sheet h2{font-size:clamp(26px,5vw,36px);text-wrap:balance;margin:8px 0 8px;padding-right:44px}
+.x{position:sticky;top:8px;float:right;width:46px;padding:0;font-size:24px;line-height:1;z-index:2;margin-left:8px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px;margin-top:16px}
+@media(max-width:640px){.cols{grid-template-columns:1fr;gap:18px}}
+.sheet h3{font-size:18px;margin:0 0 8px}
+.ing{list-style:none;padding:0;margin:0 0 14px}.ing li{display:grid;grid-template-columns:1fr auto auto;gap:10px;border-bottom:1px dotted var(--line);padding:6px 0;font-size:15px}.ing li span{color:var(--mut);white-space:nowrap}
+.ing li.sum{font-weight:700;border:0}
+.spice{background:var(--beet2);border-radius:12px;padding:10px 12px;font-size:15px}
+.steps{padding:0;margin:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:10px 0 12px 46px;border-bottom:1px solid var(--line);cursor:pointer;font-size:16px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:8px;width:34px;height:34px;border-radius:50%;background:var(--beet);color:#fff;font-family:Rubik;font-weight:700;display:grid;place-items:center}
+.src{font-size:14px;color:var(--mut);margin-top:14px}.src a{color:var(--lnk);font-weight:700}
+.steps li.done{color:var(--mut);text-decoration:line-through}.steps li.done::before{content:"✓";background:var(--dill)}
+</style>
+<div class="ov" id="ov" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rt">
+<button class="x" id="x" aria-label="Aizvērt">×</button>
+<div id="rbody"></div>
+</div></div>
+
+<script>
+{
+const WHO={g:"Gustava izvēle",e:"Elzas izvēle",f:"Īpašās vakariņas"};
+// id: [nosaukums, mērvienība, rezerves cena €]
+const ING={chf:["Vistas krūtiņas fileja","kg",6.99],cht:["Vistas šķiņķīši","kg",4.6],prk:["Cūkas kakla karbonāde","kg",5.99],plo:["Cūkgaļas karbonāde bez kaula","kg",6.42],mpk:["Maltā cūkgaļa","kg",5.58],min:["Jauktā maltā gaļa","kg",4.98],bmn:["Liellopa maltā gaļa","kg",9.99],mlf:["Maltās gaļas cepetis (gatavs pildījumam)","kg",6.98],bef:["Liellopa gaļa","kg",13.72],stk:["Liellopa antrekota steiks","kg",32.45],whc:["Vesels cālis","kg",2.79],sal:["Laša fileja","kg",13.99],wfi:["Baltās zivs fileja","kg",11.99],chr:["Arktiskā palija (vesela)","kg",9.99],shr:["Garneles","kg",22.47],ham:["Vārīts šķiņķis","kg",7.99],
+pot:["Kartupeļi","kg",0.64],oni:["Sīpoli","kg",0.59],sha:["Šalotes sīpoli","kg",5.63],car:["Burkāni","kg",0.69],cab:["Baltie kāposti","kg",0.69],bee:["Bietes","kg",0.45],cel:["Selerijas sakne","kg",0.99],cls:["Seleriju kāti","kg",2.87],psn:["Pastinaks","kg",4.99],kls:["Kālis","kg",1.19],lee:["Puravi","kg",1.89],gar:["Ķiploki","kg",5.99],tom:["Tomāti","kg",3.39],cuc:["Gurķi","kg",2.63],pep:["Paprika","kg",4.39],chi:["Čili pipars","gab",0.29],gin:["Ingvers","kg",4.99],mus:["Šampinjoni","kg",5.47],zuc:["Cukini","kg",1.99],bro:["Brokoļi","kg",2.83],cfl:["Ziedkāposts","kg",4.78],kal:["Lapu kāposts (kale)","kg",9.39],spi:["Spināti","kg",9.9],rad:["Redīsi","kg",2.38],pea:["Saldēti zaļie zirnīši","kg",2.47],let:["Salātu galviņa","gab",0.89],dil:["Dilles (paciņa)","gab",0.75],prs:["Pētersīļi (paciņa)","gab",0.75],cor:["Koriandrs (paciņa)","gab",0.99],spr:["Lociņi (paciņa)","gab",0.75],lem:["Citrons","gab",0.3],lim:["Laims","gab",0.48],
+ric:["Rīsi","kg",2.39],pas:["Makaroni / pasta","kg",2.18],noo:["Nūdeles","kg",4.76],rno:["Rīsu nūdeles","kg",8.45],cou:["Kuskuss","kg",3.3],flo:["Kviešu milti","kg",0.99],rvm:["Rīvmaize","kg",3.22],tor:["Tortiljas","gab",0.3],pit:["Pitas maize","gab",0.41],bun:["Burgeru maizītes","gab",0.54],len:["Sarkanās lēcas","kg",5.12],spt:["Šķeltie zirņi","kg",0.94],bea:["Sarkanās pupiņas konservos","kg",4.13],bbn:["Melnās pupiņas konservos","kg",4.13],wbn:["Baltās pupiņas konservos","kg",3.29],chk:["Aunazirņi","kg",4.76],crn:["Konservēta kukurūza","kg",3.82],ctm:["Tomāti konservos","kg",2.47],tpa:["Tomātu pasta","kg",7.51],tsc:["Tomātu mērce","kg",4.69],ssc:["Šašlika tomātu mērce","kg",2.81],sls:["Salsas mērce","kg",7.65],ket:["Kečups","kg",3.5],may:["Majonēze","kg",4.98],gkn:["Marinēti gurķi","kg",3.86],coc:["Kokosriekstu piens","l",5.22],soy:["Sojas mērce","l",8.38],pnb:["Zemesriekstu sviests","kg",12.76],nut:["Zemesrieksti","kg",3.97],cas:["Indijas rieksti","kg",13.99],wwn:["Baltvīns sauss","l",7.96],rwn:["Sarkanvīns sauss","l",9.32],brn:["Brendijs","l",17.99],
+egg:["Olas","gab",0.22],mil:["Piens","l",0.78],crm:["Saldais krējums","l",5.45],sco:["Skābais krējums","kg",2.97],crf:["Crème fraîche","kg",4.98],yog:["Grieķu jogurts","kg",1.97],but:["Sviests","kg",7.45],che:["Siers","kg",6.99],par:["Parmezāns","kg",24.95]};
+// [nosaukums, minūtes, veģetārs, birka g/e/f/"", porcijas avotā, sastāvdaļas šīm porcijām, garšvielas un mērces, soļi, avots]
+const R=[
+["Vistas satay zemesriekstu mērcē",20,0,"g",2,{cht:.4,pnb:.045,coc:.3,soy:.03,lim:1,ric:.15},"1 ēd.k. karija pulvera, 1 tl medus, sāls, eļļa cepšanai",["Katliņā uzsilda kokosriekstu pienu.","Zemesriekstu sviestu sajauc ar medu, karija pulveri, laima sulu un 2 ēd.k. sojas mērces un pievieno siltajam kokospienam.","Maisa, līdz mērce ir gluda.","Pannā sakarsē eļļu un apcep vistas gaļu.","Pievieno pannai 1 ēd.k. sojas mērces un pārlej ar zemesriekstu mērci.","Pasniedz ar rīsiem un laima daiviņām."],"https://www.rimi.lv/receptes/vistas-satay-zemesriekstu-merce/15741"],
+["Lēcu karijs ar kokosriekstu pienu un laimu",45,1,"g",4,{ric:.5,len:.2,oni:.15,gin:.015,gar:.01,tpa:.01,coc:.4,cfl:.35,tom:.25,lim:1,spi:.065,cas:.1},"0,5 ēd.k. karija, 1 tl Sambal Oelek čili mērces, 1 ēd.k. eļļas, 500 ml dārzeņu buljona (ūdens ar buljona kubiņu), sāls, pipari",["Novāra rīsus pēc iepakojuma norādēm.","Lēcas noskalo un ļauj notecēt. Sīpolu sakapā, ingveru sarīvē.","Lielā katlā eļļā apcep sīpolu ar Sambal Oelek. Pievieno ķiplokus, ingveru, kariju un tomātu pastu, tad lēcas, buljonu un kokosriekstu pienu.","Uzvāra, uzliek vāku un lēni sautē apmēram 10 minūtes.","Ziedkāpostu sadala nelielos gabaliņos, pievieno katlā un vāra vēl 10 minūtes.","Tomātus pārgriež uz pusēm, laimu sagriež daiviņās. Pievieno sāli un piparus, iemaisa spinātus un tomātus.","Pasniedz ar rīsiem, Indijas riekstiem un laima daiviņām."],"https://www.rimi.lv/receptes/lecu-karijs-ar-kokosriekstu-pienu-un-laimu/99720274"],
+["Tako zupa",30,0,"g",5,{min:.5,gar:.01,oni:.15,bbn:.4,crn:.4,chi:4,ctm:.8,che:.2,spr:1,sco:.02,cor:1},"2 paciņas tako garšvielu, 1 tl sāls, 1 ēd.k. olīveļļas, 500 ml liellopa buljona, pipari, kukurūzas čipsi pasniegšanai",["Lielā katlā sakarsē eļļu, pievieno sakapātu sīpolu un ķiplokus un sautē apmēram 3 minūtes.","Pievieno malto gaļu un cep 7 minūtes, to sadalot.","Pievieno tako garšvielas, kukurūzu, noskalotās pupiņas, sakapātos čili, tomātus un buljonu.","Uzvāra, samazina uguni un vāra 10 minūtes. Pievieno sāli un piparus pēc garšas.","Pasniedz ar rīvētu sieru, lociņiem, skābo krējumu, koriandru un kukurūzas čipsiem."],"https://www.rimi.lv/receptes/tako-zupa/16186"],
+["Vakariņu kesadiljas ar vistu",60,0,"g",4,{chf:.5,che:.2,pep:.2,oni:.15,gar:.015,tor:4,prs:1,lim:1},"1 tl malta kumina, 1 tl maltas paprikas, 0,5 tl čili pulvera, 2 ēd.k. olīveļļas, sāls",["Vistas fileju sagriež 1–1,5 cm strēmelēs un apcep karstā eļļā. Izņem no pannas.","Tajā pašā pannā īsi apcep plānās šķēlēs sagrieztu sīpolu un paprikas strēmeles.","Pievieno saspiestus ķiplokus, kuminu, papriku, čili pulveri un vistu, samaisa un cep vēl dažas minūtes.","Tortilju ieliek pannā, uz vienas puses izklāj apmēram 3 ēd.k. pildījuma un pārkaisa sieru.","Pārloka tukšo pusi pāri, viegli piespiež, apgriež un apcep, līdz abas puses zeltainas.","Katru kesadilju sagriež 3 daļās un pasniedz ar zaļumiem un laima daiviņām."],"https://www.rimi.lv/receptes/vakarinu-kesadiljas-ar-vistu/16473"],
+["Vokpannā ceptas steika šķēlītes ar dārzeņiem",15,0,"g",2,{stk:.2,cel:.05,lee:.05,pep:.2,oni:.12,car:.1,bro:.1,lim:.5,gar:.01,cor:1},"2 ēd.k. vīnogu kauliņu eļļas, 1 ēd.k. sezama sēkliņu; mērcei: 1 tl sojas mērces, 1 ēd.k. tomātu pastas, 1 ēd.k. saldās čili mērces",["Sajauc mērci: sojas mērci, tomātu pastu, saldo čili mērci, pusi laima sulas, 2 ķiploka daiviņas un sakapātu koriandru.","Dārzeņus un saknes nomizo un sagriež nelielos gabaliņos, katru turot atsevišķi.","Steiku sagriež mazās šķēlītēs.","Sakarsē vokpannu, ielej eļļu un apcep seleriju un burkānu.","Pēc dažām sekundēm pievieno steiku, tad papriku, brokoļus, puravu un sīpolu, nepārtraukti maisot.","Pievieno mērci un karsē, līdz tā ir karsta un pārklāj dārzeņus.","Pasniedz, pārkaisot ar apgrauzdētām sezama sēkliņām."],"https://www.rimi.lv/receptes/vokpanna-gatavotas-steika-skelites-ar-darzeniem/15195"],
+["Koftas kebabs",30,0,"g",4,{bmn:.5,yog:.3,gar:.005,dil:1,cuc:.3,pit:4,tom:.24,let:.3},"1,5 ēd.k. BBQ garšvielu, sauja timiāna, sauja piparmētras, 1 ēd.k. olīveļļas, citrona sula, sāls, pipari",["Malto gaļu sajauc ar BBQ garšvielām un timiānu.","Gaļu ar rokām mīca vismaz 5 minūtes, lai tā labāk saķeras.","Masu sadala 4 daļās un ap katru iesmu veido garu, vienmērīgu desiņu, piespiežot galus.","Cep uz grila vidējā karstumā 3–4 minūtes no katras puses vai cepeškrāsnī 200 °C apmēram 15 minūtes, pusceļā apgriežot.","Mērcei gurķi sarīvē, pasāla, ļauj izdalīties sulai un izspiež.","Gurķi sajauc ar jogurtu, sasmalcinātu ķiploku, sagrieztām dillēm un piparmētru, sāli, pipariem, citrona sulu un olīveļļu.","Pitas maizi apziež ar mērci, uzliek kebabu, tomātus un salātus."],"https://www.rimi.lv/receptes/koftas-kebabs/16446"],
+["Enčiladas ar malto gaļu",30,0,"g",4,{min:.4,oni:.15,tpa:.015,sls:.23,tor:4,che:.2,tom:.24},"1 ēd.k. eļļas (garšvielas ir salsas mērcē)",["Malto gaļu apcep eļļā. Sasmalcina sīpolu, pievieno gaļai un ļauj dažas minūtes sautēties.","Pievieno tomātu pastu un salsas mērci un uzkarsē līdz vārīšanās temperatūrai.","Tortiljas uzsilda pēc iepakojuma norādēm. Katrā sadala gaļas maisījumu, satin rullīšos un saliek viegli ieeļļotā cepamtraukā.","Pārkaisa ar rīvētu sieru un cep 225 °C apmēram 5 minūtes.","Pasniedz ar tomātu un sīpolu salātiem."],"https://www.rimi.lv/receptes/enciladas-ar-malto-galu/99317"],
+["Pad Thai ar garnelēm",40,0,"g",4,{pep:.2,spr:1,gar:.01,pnb:.03,soy:.03,lim:1,rno:.18,shr:.5,nut:.06,egg:2},"2 ēd.k. rīsu etiķa, 2 ēd.k. zivju mērces, 2 ēd.k. sriračas, eļļa cepšanai",["Papriku un lociņus sagriež strēmelītēs, ķiplokus plānās šķēlītēs.","Saputo 2 ēd.k. zemesriekstu sviesta ar 2 ēd.k. sojas mērces, rīsu etiķi, zivju mērci, sriraču un 2 ēd.k. laima sulas.","Rīsu nūdeles apmēram 5 minūtes mērcē karstā ūdenī.","Karstā pannā ar eļļu apcep olas kā kulteni, tad apcep garneles.","Pievieno zemesriekstus, ķiplokus, papriku un lociņus un īsi apcep, maisot.","Pielej mērci un samaisa.","Pievieno notecinātās nūdeles, visu samaisa un pasniedz ar laima sulu."],"https://www.rimi.lv/receptes/pad-thai-ar-garnelem-taizemiesu-gaume/16238"],
+["Dārzeņu karijs",30,1,"g",4,{oni:.15,gar:.015,gin:.01,car:.3,pot:.3,pep:.2,zuc:.2,coc:.3,prs:1,cor:1},"1 ēd.k. karija pulvera, 0,5 tl kumina, 40 ml olīveļļas, sāls, pipari",["Sīpolu, ķiplokus un ingveru smalki sakapā un apcep olīveļļā līdz zeltainam. Sablendē krēmīgā pastā.","Dārzeņus nomizo. Burkānus, cukini un papriku sagriež garās strēmelēs, kartupeļus daiviņās.","Katlā ielej eļļu, pievieno sīpolu pastu, kokosriekstu pienu, kariju un kuminu.","Vispirms pievieno dārzeņus, kam vajag ilgāk gatavoties (burkānus, kartupeļus), tad cukini un papriku.","Gatavo, līdz dārzeņi ir mīksti.","Pasniedz, bagātīgi pārkaisot ar zaļumiem."],"https://www.rimi.lv/receptes/darzenu-karijs/15377"],
+["Saldā čili vista ar dārzeņiem",20,0,"g",2,{cht:.2,zuc:.15,pep:.2,oni:.12,lem:2,gar:.01,cor:1,noo:.15},"3 ēd.k. saldās čili mērces, 1 ēd.k. teriyaki mērces, 2 ēd.k. garšaugu eļļas",["Vistu un dārzeņus sagriež nelielos gabaliņos.","Sajauc mērci (teriyaki, saldā čili mērce, 70 ml citrona sulas, ķiploki, koriandrs) un apmaisa ar vistu un dārzeņiem.","Visu liek karstā gaisa fritierī un cep 200 °C 8 minūtes.","Pa to laiku novāra nūdeles pēc iepakojuma norādēm.","Pasniedz nūdeles ar vistu un dārzeņiem, pārlej garšaugu eļļu un pārspiež citronu."],"https://www.rimi.lv/receptes/salda-cili-vista-ar-darzeniem/15564"],
+["Slinkie kāpostu tīteņi",30,0,"e",4,{mpk:.5,gar:.015,oni:.15,car:.2,cab:1,ric:.05,prs:1},"1 ēd.k. tumšās sojas mērces, sāls, pipari, eļļa cepšanai",["Smalki sakapātu sīpolu apcep eļļā, līdz tas kļūst caurspīdīgs un zeltains.","Pievieno rīvētus burkānus un sasmalcinātus ķiplokus un cep vēl dažas minūtes.","Iemaisa sojas mērci, pievieno malto gaļu un cep, maisot, līdz tā ir brūna un izcepusies.","Kāpostu smalki sagriež, pievieno un sautē, līdz mīksts, apmēram 10–15 minūtes.","Pievieno sauju ātri vārāmo rīsu un sautē vēl 15 minūtes.","Pievieno sāli un piparus, samaisa un ļauj nostāvēties.","Pasniedz siltu ar smalki sakapātiem pētersīļiem."],"https://www.rimi.lv/receptes/slinkie-kapostu-titeni/16081"],
+["Karbonāde ar kartupeļu biezeni un piparu mērci",40,0,"e",4,{prk:.8,egg:2,rvm:.12,che:.06,flo:.07,pot:.6,but:.06,mil:.3,oni:.3},"1 ēd.k. BBQ garšvielu gaļai, sāls, malti melnie pipari (sauja mērcei), eļļa cepšanai; sīpoliem: 2 ēd.k. 9% etiķa, 1 tl sāls, 2 tl cukura",["Kartupeļus nomizo un novāra mīkstus.","Sīpolus nomizo, sagriež plānās šķēlēs, liek burkā, pievieno etiķi, sāli, cukuru un nedaudz ūdens un labi samaisa.","Gaļu sagriež apmēram 200 g gabalos un no abām pusēm izklapē lielās, plānās karbonādēs.","Olas sakuļ ar sāli un pipariem. Atsevišķā traukā sajauc rīvmaizi, rīvētu sieru, BBQ garšvielas un sāli.","Katru karbonādi apviļā miltos, tad olā, tad rīvmaizes maisījumā.","Pannā sakarsē eļļu un apcep karbonādes no abām pusēm līdz zeltaini brūnai krāsai.","Tajā pašā pannā viegli apgrauzdē 2 ēd.k. miltu, pakāpeniski iemaisa 200 ml piena un maltos piparus, nepārtraukti maisot, un uz lēnas uguns vāra, līdz mērce nedaudz sabiezē.","Kartupeļus nokāš, pievieno 100 ml piena un sviestu un sastampā krēmīgus.","Pasniedz karbonādes uz biezeņa ar marinētajiem sīpoliem un piparu mērci."],"https://www.rimi.lv/receptes/karbonade-ar-kartupelu-biezeni-un-melno-piparu-merci/16370"],
+["Cūkgaļas šnicele ar sēņu mērci",20,0,"e",2,{plo:.3,egg:1,flo:.02,rvm:.04,mus:.2,gar:.005,sha:.04,wwn:.04,crm:.2},"1 timiāna zariņš, apmēram 180 ml eļļas cepšanai, sāls, pipari",["Karbonādes ar gaļas āmuru izklapē plānās, apaļās šnicelēs, pasāla, piparo un apviļā miltos.","Olu sakuļ, šniceles iemērc olā un apviļā rīvmaizē.","Cep karstā eļļā no abām pusēm līdz zeltaini brūnai krāsai. Eļļai jābūt tik daudz, lai šniceles gandrīz peld, citādi rīvmaize piedeg, pirms gaļa izcepusies.","Tajā pašā pannā liek sēnes, sakapātu ķiploku, timiānu un šalotes sīpolu un apcep līdz zeltainam.","Pielej balto vīnu un ļauj tam iztvaikot apmēram uz pusi.","Pievieno saldo krējumu un sautē, līdz izveidojas mērce. Pievieno sāli un piparus pēc garšas."],"https://www.rimi.lv/receptes/cukgalas-snicele-ar-senu-merci/16448"],
+["Cūkgaļas un sakņu sautējums",80,0,"e",6,{prk:.5,car:.2,psn:.2,kls:.6,pot:.9,gar:.025,oni:.15,wwn:.12},"15 g garšaugu maisījuma gaļai, 40 ml olīveļļas, 1 lauru lapa, 3 smaržīgie pipari, 1 buljona kubiņš",["Dārzeņus un saknes nomizo un sagriež vienādos gabalos. Gaļu sagriež līdzīga izmēra gabalos.","Sīpolu sagriež mazos kubiņos, ķiplokus sasmalcina.","Katlā sakarsē eļļu, apbrūnina gaļu un izņem.","Katlā liek sīpolu un apsautē, tad pievieno ķiplokus.","Pievieno saknes un dārzeņus (izņemot kartupeļus) un apbrūnina.","Atliek gaļu, pielej vīnu un iztvaicē uz pusi.","Buljona kubiņu izšķīdina 500 ml karsta ūdens un pielej sautējumam (oriģinālā nav norādīts, kad likt kartupeļus; liec tos šajā brīdī).","Pievieno garšaugus, lauru lapu un smaržīgos piparus, uzliek vāku un uz lēnas uguns sautē, ik pa laikam apmaisot. Čuguna katlā var arī cept cepeškrāsnī 180 °C apmēram 50 minūtes, nemaisot."],"https://www.rimi.lv/receptes/cukgalas-un-saknu-sautejums/16383"],
+["Maltās gaļas cepetis ar kartupeļu sacepumu",80,0,"e",7,{mlf:.5,pot:.6,crm:.4,flo:.01},"1 buljona kubiņš, 2 ēd.k. piparu, 4 salvijas lapas, sāls, malts muskatrieksts",["Kartupeļus nomizo un sagriež plānās šķēlēs.","Pievieno sāli un muskatriekstu, pārlej ar 200 ml saldā krējuma un samaisa.","Kartupeļus liek cepamtraukā, pārklāj ar foliju un cep 190 °C 40 minūtes.","Kamēr cepas kartupeļi, blakus cepeškrāsnī liek gaļas cepeti.","Pēc 40 minūtēm gaļu izņem, no kartupeļiem noņem foliju, paaugstina temperatūru līdz 220 °C un cep kartupeļus vēl 15 minūtes.","Gaļu pārliek uz dēlīša un ļauj atpūsties, vēl negriežot.","Gaļas sulu ielej pannā, uzsilda ar pipariem, iemaisa miltus, pievieno 200 ml ūdens un buljona kubiņu.","Uzvāra, pievieno atlikušos 200 ml krējuma un salvijas lapas un vāra, līdz mērce sabiezē.","Gaļu sagriež un pasniedz ar kartupeļu sacepumu un piparu mērci."],"https://www.rimi.lv/receptes/maltas-galas-cepetis-ar-kartupelu-sacepumu/16360"],
+["Boršča zupa",140,0,"e",6,{bef:.5,pot:.45,cab:.4,but:.04,oni:.3,gar:.015,bee:.5,car:.2,sco:.15,dil:1},"2 lauru lapas, 3 ēd.k. etiķa, šķipsniņa sāls, šķipsniņa piparu",["Gaļu nomazgā, liek katlā, aplej ar 4 l auksta ūdens, uzvāra un noņem putas.","Pievieno sāli un lauru lapas un vāra, līdz gaļa gatava.","Gaļu izņem, atdzesē un sagriež mazos gabaliņos.","Pannā izkausē sviestu un 3 minūtes cep smalki sakapātu sīpolu. Pievieno rupji rīvētus burkānus un bietes un gatavo 10 minūtes. Pievieno sasmalcinātus ķiplokus un cep 1 minūti.","Kartupeļus sagriež kubiņos un liek karstajā buljonā.","Kad kartupeļi gandrīz gatavi, pievieno smalki sagrieztus kāpostus un uzvāra.","Pievieno gaļu, pannas maisījumu un etiķi un vēlreiz uzvāra.","Pievieno sāli un piparus, vāra vēl 5 minūtes un ļauj zupai 20 minūtes ievilkties.","Pasniedz ar sakapātiem zaļumiem un skābo krējumu."],"https://www.rimi.lv/receptes/borsca-zupa/12133"],
+["Cūkgaļas strēmelītes ar zirņu biezeni",45,0,"e",4,{plo:.4,car:.2,gar:.01,oni:.15,lem:1,spt:.4,pot:.3},"1 ēd.k. tumšās sojas mērces, 1 ēd.k. eļļas, cukurs, sāls un pipari pēc garšas",["Cūkgaļu sagriež strēmelītēs un apcep.","Pievieno kubiņos sagrieztu burkānu, sīpolu un ķiplokus, iemaisa sojas mērci un cep dažas minūtes.","Šķeltos zirņus vāra kopā ar kartupeļiem, līdz zirņi izvārās.","Ja nepieciešams, lieko ūdeni nolej.","Zirņus un kartupeļus sablendē biezenī.","Biezeni izklāj uz šķīvja un virsū liek apcepto gaļu."],"https://www.rimi.lv/receptes/cukgalas-stremelites-ar-skelto-zirnu-biezeni/16493"],
+["Sautēta vista krējuma un siera mērcē",120,0,"e",6,{whc:1.5,cls:.15,car:.2,gar:.015,but:.03,crm:.2,che:.05},"1 tl sāls, 1 ēd.k. maltu itāļu garšaugu, 1 ēd.k. olīveļļas, 1 lauru lapa",["Vistu sadala 4 vai vairāk gabalos, liek bļodā un apber ar garšaugiem un sāli.","Pievieno olīveļļu un ierīvē garšvielas gaļā.","Selerijas kātus, burkānus un ķiplokus sakapā.","Pannā izkausē sviestu un apcep vistas gabalus.","Apcepto vistu pārliek sautēšanas katlā ar vāku.","Tajā pašā pannā apcep dārzeņus, pievieno lauru lapu un 230 ml ūdens.","Dārzeņu maisījumu pārlej vistai, uzliek vāku un cep 180 °C 1 stundu 20 minūtes.","Izņem katlu un pārbauda, vai gaļa viegli atdalās no kaula.","Buljonam pievieno sieru un krējumu un sautē, līdz mērce kļūst krēmīga."],"https://www.rimi.lv/receptes/sauteta-vista-krejuma-un-siera-merce/15445"],
+["Zivju kotletes",35,0,"e",2,{wfi:.2,chk:.15,prs:1,rvm:.1,crm:.03,lem:1},"gaišā sojas mērce, sāls, melnie pipari, eļļa cepšanai",["Zivi (oriģinālā menca), aunazirņus, rīvētu citrona miziņu, saldo krējumu, sojas mērci un piparus sablendē. Pievieno nedaudz citrona sulas un lēnām blendē, līdz masa gluda.","Pētersīļus smalki sakapā un iemaisa masā.","Veido vidēja lieluma kotletes un apviļā rīvmaizē.","Pannā sakarsē eļļu (lai tā sniedz apmēram līdz kotlešu pusei) un cep apmēram 3 minūtes no katras puses, līdz zeltainas.","Kotletes pabeidz cepeškrāsnī 180 °C 5 minūtes."],"https://www.rimi.lv/receptes/zivju-kotletes/11653"],
+["Liellopu gaļa franču gaumē",120,0,"f",4,{bef:1,car:.35,gar:.015,rwn:.75,brn:.1,tpa:.1,but:.1,sha:.35,mus:.3,flo:.06,noo:.5,prs:1},"3 ēd.k. olīveļļas vai rapšu eļļas, 1 ēd.k. sāls, 0,5 ēd.k. melno piparu, Provansas garšaugi pēc garšas, 0,5 l liellopa buljona",["Smagā čuguna katlā vai pannā sakarsē eļļu. Gaļu sagriež, nosusina ar papīra dvieli un apcep zeltainu. Pārliek bļodā.","Tajā pašā katlā liek burkānus, nomizotus un saspiestus ķiplokus un gaļu. Pievieno sāli, piparus, vīnu, brendiju, tomātu pastu, garšaugus un buljonu.","Uzvāra, tad samazina uguni un sautē uz plīts (vai pārliek cepeškrāsnī).","Atsevišķā pannā izkausē sviestu un 15 minūtes cep šalotes sīpolus un sēnes. Iemaisa miltus, maisījumu pievieno katlā un sautē vēl 15 minūtes.","Apmēram 15 minūtes pirms beigām novāra nūdeles pēc iepakojuma norādēm.","Nūdeles liek servēšanas traukā, pārlej ar gaļu un mērci un pārkaisa zaļumus."],"https://www.rimi.lv/receptes/liellopu-gala-francu-gaume/10017"],
+["Liellopa sautējums ar brendiju",160,0,"f",6,{bef:1,car:.2,cls:.1,oni:.3,gar:.02,mus:.5,brn:.07,ctm:.8},"1 ēd.k. paprikas pulvera, 1 tl kaltēta rozmarīna, 1 tl kaltēta timiāna, 400 ml liellopa buljona, eļļa cepšanai",["Gaļu sagriež vidēja izmēra gabalos. Dārzeņus nomizo un sagriež mazos gabaliņos.","Sēnes pārgriež uz pusēm vai ceturtdaļās. Čuguna vai līdzīgā katlā sakarsē eļļu un apcep dārzeņus un sēnes.","Kad apbrūnējuši, tos izņem. Tajā pašā katlā apbrūnina gaļu, tad atliek dārzeņus. Pielej brendiju un ļauj alkoholam izgarot.","Pievieno garšvielas, tomātus un buljonu. Uzliek vāku, samazina uguni un sautē vismaz 1–2 stundas, ik pa laikam apmaisot un vajadzības gadījumā pielejot ūdeni.","Čuguna katlu var arī likt cepeškrāsnī 170–185 °C uz 2 stundām."],"https://www.rimi.lv/receptes/liellopa-sautejums-ar-brendiju/16181"],
+["Tagliatelle ar garnelēm un citronu",25,0,"f",4,{pas:.4,shr:.4,sha:.08,crm:.3,che:.04,lem:1},"2 timiāna zariņi, 25 ml olīveļļas, melnie pipari, sāls un cukurs pēc garšas",["Saldētas garneles atkausē ledusskapī pa nakti. Noņem astes un ļoti rūpīgi nosusina, lai tās apceptos, nevis sautētos.","Šalotes sīpolus smalki sakapā. No citrona norīvē miziņu.","Pastu vāra pēc iepakojuma norādēm.","Lielā pannā sakarsē olīveļļu un apsautē šalotes, citrona miziņu un timiānu.","Pievieno garneles un apcep. Pievieno sāli un nedaudz cukura.","Iespiež apmēram 1 ēd.k. citrona sulas, pielej saldo krējumu un ļauj pavārīties.","Nogaršo un pievieno sāli, piparus un vēl citrona sulu vai cukuru pēc vajadzības.","Pievieno nokāsto pastu un pusi siera, izņem timiānu, samaisa un pasniedz siltu ar atlikušo sieru."],"https://www.rimi.lv/receptes/tagliatelle-ar-garnelem-un-citronu/16327"],
+["Paelja ar vistu un garnelēm",35,0,"f",4,{cht:.4,shr:.2,car:.1,oni:.15,gar:.015,prs:1,tpa:.015,lem:1,chi:1,pea:.2,ric:.3,pep:.2},"2 tl kūpinātās saldās paprikas, 1 vistas buljona kubiņš, eļļa cepšanai",["Sīpolu, burkānu un papriku sagriež kubiņos, ķiplokus smalki sakapā.","Katlā uzvāra 1 l ūdens un izšķīdina buljona kubiņu.","Pannā sakarsē eļļu un viegli apbrūnina vistas gaļu.","Pievieno sīpolu, burkānu un ķiplokus, ik pa laikam apmaisot.","Pievieno smalki sakapātu čili, kūpināto papriku un papriku un īsi apcep.","Pievieno rīsus, pielej buljonu un uz lēnas uguns vāra apmēram 15 minūtes, ik pa laikam apmaisot.","Kad rīsi gandrīz gatavi, virsū izkaisa zirnīšus, garneles un sakapātus pētersīļus.","Pārklāj ar vāku un gatavo, līdz viss izgatavojies. Pasniedz ar citrona daiviņām."],"https://www.rimi.lv/receptes/paelja-ar-vistu-un-garnelem/16345"],
+["Lasis ar brokoļu biezeni un estragonu",45,0,"f",4,{pot:.7,bro:.5,crf:.1,rad:.2,sal:.56},"estragons pēc garšas, 400 ml dārzeņu buljona, sāls, melnie pipari",["Ja lasis saldēts, to atkausē.","Kartupeļus nomizo un novāra.","Brokoli sadala ziedos, kātu nomizo un sagriež ripiņās.","Brokoļus zem vāka vāra buljonā, līdz mīksti. Buljonu nokāš un patur.","Brokoļus sablendē ar estragona lapām un crème fraîche līdz gludam. Ja par biezu, atšķaida ar buljonu. Pievieno sāli un piparus.","Redīsus notīra, noskalo un plāni sagriež.","Lasi cep pannā apmēram 3 minūtes no katras puses, pievieno sāli un piparus.","Pasniedz lasi ar brokoļu krēmu, redīsiem un kartupeļiem."],"https://www.rimi.lv/receptes/lasis-ar-brokolu-biezeni-un-estragonu/99720792"],
+["Garšaugos un sviestā cepta palija",30,0,"f",4,{chr:.8,but:.05,gar:.01,prs:1,pot:.8,mil:.1},"15 g garšaugu maisījuma zivīm, sāls, lina aukla siešanai",["Uzkarsē cepeškrāsni līdz 220 °C.","Zivi noskalo aukstā tekošā ūdenī un nosusina.","Galvu var atstāt vai nogriezt un sasaldēt buljonam.","Zivi no iekšpuses un ārpuses pasāla.","Vēdera dobumā liek sviestu, garšaugus un ķiplokus.","Zivi sasien ar auklu, lai pildījums paliek iekšā, un liek uz cepamās plāts.","Cep 25–30 minūtes.","Pasniedz ar kartupeļu vai ziedkāpostu biezeni, sakņu salātiem vai selerijas un ābolu salātiem."],"https://www.rimi.lv/receptes/garsaugos-un-sviesta-cepta-palija/16384"],
+["Fusilli Alfredo ar grilētu vistas fileju",30,0,"",4,{pas:.3,crm:.4,che:.05,gar:.01,lem:1,prs:1,chf:.5,but:.04},"20 ml olīveļļas; marinādei: 1 tl granulēta ķiploka, 1 tl maltas paprikas, 0,5 tl kajēnas piparu, sāls, pipari, cukurs",["Uzkarsē cepeškrāsni līdz 190 °C grila režīmā.","Sviestu sajauc ar granulēto ķiploku, papriku, kajēnas pipariem, sāli, pipariem un cukuru.","Vistu nosusina un ierīvē ar garšvielu sviestu.","Filejas apcep karstā pannā no abām pusēm, tad liek cepeškrāsns augšējā plauktā tuvu grilam un cep 12–15 minūtes atkarībā no biezuma.","Vistu izņem un ļauj 3 minūtes atpūsties, vēl negriežot.","Kamēr vista cepas, novāra pastu pēc iepakojuma norādēm.","Pannā uzsilda olīveļļu ar ķiplokiem un šķipsniņu sāls. Kad ķiploki viegli apbrūnējuši, pievieno 1 tl citrona sulas un saldo krējumu un īsi pavāra, līdz mērce sabiezē.","Pievieno pastu (ja sausa, nedaudz pastas ūdens), noņem no uguns un iemaisa sieru un sakapātus pētersīļus.","Vistu sagriež un pasniedz ar pastu."],"https://www.rimi.lv/receptes/fusilli-alfredo-ar-griletu-vistas-fileju/16476"],
+["Lasis ar dārzeņiem cepeškrāsnī",40,0,"",4,{pot:.9,car:.3,bro:.2,kal:.2,sal:.4,but:.03,lem:1},"60 ml olīveļļas, sāls, pipari",["Uzkarsē cepeškrāsni līdz 200 °C.","Kartupeļus izklāj uz cepamās plāts. Burkānus nomizo un sagriež mazākos gabalos.","Visu apslaka ar olīveļļu un pasāla.","Cep 20 minūtes.","Laša filejas ierīvē ar sāli, pipariem un sviestu.","Izņem plāti, pievieno brokoļus, lapu kāpostu un lasi.","Cep vēl 15–20 minūtes un pasniedz ar citronu."],"https://www.rimi.lv/receptes/lasis-ar-darzeniem-cepeskrasni/15589"],
+["Rigatoni ar šķiņķi",20,0,"",4,{pas:.2,ham:.2,bro:.4,prs:1,lem:1,crm:.2},"eļļa cepšanai, sāls, pipari",["Liek vārīties makaronus uz 14 minūtēm.","Pa to laiku sagriež šķiņķi un brokoli sadala mazos gabaliņos.","Kad makaroniem atlikušas 4 minūtes, pievieno brokoli.","Ieeļļotā pannā apcep šķiņķi, pievieno citrona miziņu un apmēram 1 tl citrona sulas, sāli un piparus, tad saldo krējumu.","Vāra, līdz mērce sāk sabiezēt.","Ar putu karoti makaronus un brokoli pārliek mērcē, apmēram minūti pasautē un pasniedz ar sakapātiem pētersīļiem."],"https://www.rimi.lv/receptes/rigatoni-ar-skinki/16497"],
+["Liellopa smash burgeri",30,0,"",4,{bun:4,bmn:.4,che:.16,oni:.12,tom:.24,let:.3,gkn:.25,ket:.1,may:.2},"eļļa cepšanai, cepampapīrs",["Gaļu sadala 8 vienādās daļās un saveļ bumbiņās.","Sakarsē pannu un viegli apgrauzdē maizītes.","Izgriež cepampapīru pannas izmērā. Karsto pannu ieeļļo, uzliek papīru, uz tā gaļas bumbiņu un pārklāj ar otru papīru.","Bumbiņu ar presi (vai smagu katliņu) stingri saplacina.","Noņem papīru, apgriež kotleti un izcep. Uzliek siera šķēli un ļauj tai nedaudz izkust. Atkārto ar visām kotletēm.","Mērcei sajauc kečupu, 2 sakapātus marinētos gurķus, nedaudz gurķu marinādes un majonēzi.","Tomātus, gurķus un sīpolu plāni sagriež, salātus sagriež strēmelītēs.","Saliek: mērce uz apakšējās maizītes, salāti, divas kotletes, gurķi, tomāts, sīpols, vēl mērce un augšējā maizīte."],"https://www.rimi.lv/receptes/liellopa-smash-burgers-jeb-planburgers/16271"],
+["Vienas pannas rīsu sautējums ar vistu",45,0,"",6,{tsc:.2,cht:.5,car:.3,zuc:.3,ric:.4,prs:1},"2 ēd.k. garšvielu maisījuma vistai, 30 g eļļas, šķipsniņa sāls",["Burkānus un cukini sagriež kubiņos.","Vistu sagriež gabalos, apber ar garšvielām un ar rokām ierīvē.","Katlā ielej eļļu un viegli apcep burkānus, tad pievieno cukini un vistu.","Pievieno tomātu mērci, 400 ml ūdens un sāli un uzvāra.","Rīsus vienmērīgi izkaisa pa virsu, nemaisot. Samazina uguni uz pusi, uzliek vāku un vāra 22 minūtes, nemaisot.","Noņem no uguns un ļauj 5 minūtes nostāvēties zem vāka.","Noņem vāku, samaisa un pārkaisa zaļumus."],"https://www.rimi.lv/receptes/vienas-pannas-risu-sautejums-ar-darzeniem-un-vistu/16062"],
+["Liellopa gaļa ar kartupeļiem",40,0,"",4,{bmn:.4,gar:.01,oni:.15,pot:.6,ssc:.4,prs:1},"1 ēd.k. BBQ garšvielu, 1 tl čili pārslu, 2 svaiga rozmarīna zariņi, eļļa cepšanai, sāls",["Kartupeļus nomizo un sagriež kubiņos. Sīpolu un ķiplokus smalki sakapā.","Karstā pannā eļļā apcep sīpolu. Pievieno gaļu, kartupeļus, ķiplokus un garšvielas.","Gatavo uz vidējas uguns, ik pa laikam pārklājot pannu ar vāku, lai kartupeļi ātrāk izgatavotos.","Kad kartupeļi gandrīz mīksti, pielej mērci un gatavo, līdz tā viegli karamelizējas. Pievieno sāli.","Iemaisa sakapātus pētersīļus un pasniedz siltu."],"https://www.rimi.lv/receptes/liellopa-gala-ar-kartupeliem/16126"],
+["Liellopa strēmelītes sojas mērcē ar kuskusu",30,0,"",4,{bef:.3,oni:.12,car:.1,pep:.2,spr:1,lem:1,gar:.01,gin:.01,cou:.3},"2 ēd.k. tumšās sojas mērces, 3 ēd.k. kukurūzas cietes, 1 ēd.k. cukura, 200 ml plūmju nektāra, 0,5 tl čili garšvielas, 1 dārzeņu buljona kubiņš, sāls, olīveļļa",["Burkānu, papriku un sīpolu sagriež strēmelītēs, lociņus līdzīga garuma gabaliņos.","Uzvāra 400 ml ūdens, izšķīdina buljona kubiņu un apmēram ceturtdaļu pārlej kuskusam. Pārklāj un ļauj uzsūkties; atkārto 3–4 reizes, līdz buljons izlietots un kuskuss irdens.","Gaļu sagriež plānās šķēlēs un sajauc ar sojas mērci, sāli un 1 ēd.k. cietes.","Mērcei katliņā sajauc 2 ēd.k. cietes, plūmju nektāru, čili garšvielu un nedaudz citrona sulas, ierīvē ķiploku un ingveru un uz lēnas uguns karsē, līdz nedaudz sabiezē.","Pannā sakarsē eļļu, apcep gaļu un noliek malā.","Tajā pašā pannā apcep dārzeņus, sākot ar burkānu.","Atliek gaļu, pievieno mērci un nedaudz ūdens un īsi pasautē. Pasniedz ar kuskusu."],"https://www.rimi.lv/receptes/liellopa-galas-stremelites-sojas-merce-ar-kuskusu/16337"],
+["Pupiņu un tomātu sautējums ar spinātiem",30,1,"",4,{tpa:.03,bea:.23,wbn:.23,ctm:.24,gar:.01,spi:.06,par:.03},"3 ēd.k. vīnogu kauliņu eļļas, 1 tl kaltēta timiāna, 1 tl rozmarīna, 3 kaltētas aprikozes, sāls, melnie pipari",["Pannā sakarsē eļļu.","Pievieno tomātu pastu un maisa apmēram 1 minūti.","Pievieno notecinātās pupiņas, tomātus, garšaugus, smalki sagrieztas aprikozes, saspiestus ķiplokus, sāli un piparus.","Sautē uz vidējas uguns apmēram 15 minūtes.","Iemaisa spinātus un gatavo vēl 5 minūtes.","Nogaršo un pasniedz ar rīvētu sieru un melnajiem pipariem."],"https://www.rimi.lv/receptes/pupinu-tomatu-sautejums-ar-spinatiem/11764"],
+["Fritata ar sēnēm un šķiņķi",20,0,"",4,{mus:.16,ham:.1,spi:.1,egg:8,che:.04,yog:.4,cuc:.2,gar:.005,dil:1},"2 ēd.k. olīveļļas, piparmētra, sāls, pipari",["Sēnes sagriež šķēlēs, šķiņķi mazos gabaliņos.","Cepeškrāsnij piemērotā pannā uz plīts sakarsē eļļu un apcep sēnes. Pievieno šķiņķi un īsi apcep.","Iemaisa spinātus un karsē, līdz tie saplok.","Olas sakuļ ar nedaudz sāls, pārlej dārzeņiem un šķiņķim, pārkaisa rīvētu sieru un liek cepeškrāsnī.","Cep 190 °C 10–12 minūtes.","Mērcei gurķi nomizo un sagriež sīkos kubiņos, pievieno rīvētu ķiploku, jogurtu, sakapātus zaļumus, sāli un piparus un samaisa.","Fritatu uzmanīgi izņem no pannas un pasniedz ar mērci."],"https://www.rimi.lv/receptes/fritatta-jeb-olu-sacepums-ar-senem-un-skinki/16277"]];
+// LIVE: Rimi cenas, ko automātiski atjauno ieplānotais uzdevums (viena rinda, nemainīt formātu)
+const LIVE={"date":"2026-12-09","p":{"bbn":4.13,"bea":4.13,"bee":0.45,"bef":13.72,"bmn":9.99,"brn":17.99,"bro":2.83,"bun":0.54,"but":7.45,"cab":0.69,"car":0.69,"cas":13.99,"cel":0.99,"cfl":4.78,"che":6.99,"chf":6.99,"chi":0.29,"chk":4.76,"chr":9.99,"cht":4.6,"cls":2.87,"coc":5.22,"cor":0.99,"cou":3.3,"crf":4.98,"crm":5.45,"crn":3.82,"ctm":2.47,"cuc":2.63,"dil":0.75,"egg":0.22,"flo":0.99,"gar":5.99,"gin":4.99,"gkn":3.86,"ham":7.99,"kal":9.39,"ket":3.5,"kls":1.19,"lee":1.89,"lem":0.3,"len":5.12,"let":0.89,"lim":0.48,"may":4.98,"mil":0.78,"min":4.98,"mlf":6.98,"mpk":5.58,"mus":5.47,"noo":4.76,"nut":3.97,"oni":0.59,"par":24.95,"pas":2.18,"pea":2.47,"pep":4.39,"pit":0.41,"plo":6.42,"pnb":12.76,"pot":0.64,"prk":5.99,"prs":0.75,"psn":4.99,"rad":2.38,"ric":2.39,"rno":8.45,"rvm":3.22,"rwn":9.32,"sal":13.99,"sco":2.97,"sha":5.63,"shr":22.47,"sls":7.65,"soy":8.38,"spi":9.9,"spr":0.75,"spt":0.94,"ssc":2.81,"stk":32.45,"tom":3.39,"tor":0.3,"tpa":7.51,"tsc":4.69,"wbn":3.29,"wfi":11.99,"whc":2.79,"wwn":7.96,"yog":1.97,"zuc":1.99}};
+const ls={get(k,d){try{const v=localStorage.getItem("dinner_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("dinner_"+k,JSON.stringify(v))}catch(e){}}};
+let ovr=ls.get("rimi",{}),plan=ls.get("plan4",[]),shown=ls.get("shown4",[]),recent=ls.get("recent4",[]);
+const $=id=>document.getElementById(id),eur=v=>"€"+v.toFixed(2).replace(".",",");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const isEd=id=>ovr[id]&&ovr[id].d===LIVE.date&&typeof ovr[id].v==="number";
+function price(id){if(isEd(id))return ovr[id].v;const v=LIVE.p[id];return typeof v==="number"&&v>0?v:ING[id][2]}
+const ppl=()=>+$("fppl").value;
+function cost(i){let t=0;for(const[k,a]of Object.entries(R[i][5]))t+=a*price(k);return t*ppl()/R[i][4]}
+function fmtAmt(a,u){if(u==="gab")return(Math.round(a*10)/10).toString().replace(".",",")+" gab.";if(a<1)return Math.round(a*1000)+(u==="l"?" ml":" g");return(Math.round(a*100)/100).toString().replace(".",",")+(u==="l"?" l":" kg")}
+
+function pool(slot){const t=+$("ftime").value,p=+$("fprice").value,v=$("fveg").value;
+ return R.map((r,i)=>i).filter(i=>{const r=R[i];
+  if(r[1]>t||(v==="veg"&&!r[2])||plan.includes(i))return false;
+  if(slot==="x"){if(r[3]==="f")return false}else if(r[3]!==slot)return false;
+  return slot==="f"||cost(i)<=p})}
+function pickOne(slot,excl){let ps=pool(slot).filter(i=>!excl.includes(i));
+ if(!ps.length&&slot!=="x")ps=pool("x").filter(i=>!excl.includes(i));
+ const fresh=ps.filter(i=>!recent.includes(i)),src=fresh.length?fresh:ps;return src.length?src[Math.floor(Math.random()*src.length)]:null}
+function deal(){const out=[];for(const sl of ["g","e","f","x","x"]){const i=pickOne(sl,out.map(o=>o.i));if(i!==null)out.push({i,sl})}shown=out;remember(out.map(o=>o.i));save();renderCards()}
+function remember(ids){recent=[...ids,...recent.filter(i=>!ids.includes(i))].slice(0,20)}
+function save(){ls.set("plan4",plan);ls.set("shown4",shown);ls.set("recent4",recent)}
+const label=o=>o.sl!=="x"&&R[o.i][3]===o.sl?o.sl:"";
+
+function renderCards(){
+ const el=$("cards");
+ if(!shown.length){el.innerHTML='<div class="empty">Šiem filtriem nekas neatbilst. Izvēlies garāku laiku vai augstāku cenu.</div>';return}
+ el.innerHTML=shown.map((o,n)=>{const i=o.i,r=R[i],lb=label(o),c=cost(i),inPlan=plan.includes(i);
+  return `<article class="card ${lb}" style="animation-delay:${n*60}ms">${lb?`<span class="who ${lb}">${WHO[lb]}</span>`:""}<h3>${esc(r[0])}</h3>
+  <div class="tags"><span>${r[1]} min</span>${r[2]?"<span>Veģetārs</span>":""}<span>${ppl()} cilv.</span></div>
+  <div class="pr"><span class="num">${eur(c)}</span><small>Rimi · ${eur(c/ppl())} vienam</small></div>
+  <div class="acts"><button data-swap="${n}">Cits ēdiens</button><button class="go" data-cook="${i}">${inPlan?"Atvērt recepti":"Gatavot šo"}</button></div></article>`}).join("");
+}
+$("cards").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.swap!==undefined){const n=+b.dataset.swap,sl=shown[n].sl,i=pickOne(sl,shown.map(o=>o.i));if(i===null){b.textContent="Vairāk nav";return}shown[n]={i,sl};remember([i]);save();renderCards()}
+ if(b.dataset.cook!==undefined){const i=+b.dataset.cook;if(!plan.includes(i))plan.push(i);save();renderCards();renderPlan();openRecipe(i)}});
+["ftime","fprice","fveg"].forEach(id=>$(id).addEventListener("change",deal));
+$("fppl").addEventListener("change",()=>{ls.set("ppl",$("fppl").value);renderCards();renderPlan()});
+$("deal").addEventListener("click",deal);
+
+let lastFocus=null,scrollY0=0;
+function openRecipe(i){const r=R[i],lb=r[3],f=ppl()/r[4];lastFocus=document.activeElement;
+ const rows=Object.entries(r[5]).map(([k,a])=>`<li>${esc(ING[k][0])} <span>${fmtAmt(a*f,ING[k][1])}</span><span>${eur(a*f*price(k))}</span></li>`).join("");
+ $("rbody").innerHTML=`${lb?`<span class="who ${lb}">${WHO[lb]}</span>`:""}<h2 id="rt">${esc(r[0])}</h2>
+ <div class="tags"><span>${r[1]} min</span><span>${ppl()} porcijas</span>${r[2]?"<span>Veģetārs</span>":""}</div>
+ <div class="cols"><div><h3>Sastāvdaļas</h3><ul class="ing">${rows}<li class="sum">Kopā Rimi <span></span><span>${eur(cost(i))}</span></li></ul>
+ <h3>Garšvielas un mērces</h3><div class="spice">${esc(r[6])}<div class="note" style="margin-top:4px">Garšvielu daudzumi ir oriģinālajai receptei (${r[4]} porc.), pielāgo pēc garšas.</div></div></div>
+ <div><h3>Pagatavošana</h3><ol class="steps">${r[7].map(s=>`<li tabindex="0">${esc(s)}</li>`).join("")}</ol><p class="note">Uzspied uz soļa, lai atzīmētu, ka tas izdarīts.</p><p class="src">Recepte no <a href="${esc(r[8])}" target="_blank" rel="noopener">rimi.lv</a> (oriģināls ${r[4]} porcijām; daudzumi pārrēķināti ${ppl()} porcijām).</p></div></div>`;
+ scrollY0=window.scrollY;$("ov").hidden=false;$("ov").scrollTop=0;document.body.style.overflow="hidden";$("x").focus({preventScroll:true})}
+function closeRecipe(){$("ov").hidden=true;document.body.style.overflow="";window.scrollTo(0,scrollY0);if(lastFocus)lastFocus.focus({preventScroll:true})}
+$("x").addEventListener("click",closeRecipe);
+$("ov").addEventListener("click",e=>{if(e.target===$("ov"))closeRecipe();const li=e.target.closest(".steps li");if(li)li.classList.toggle("done")});
+document.addEventListener("keydown",e=>{if($("ov").hidden)return;if(e.key==="Escape")closeRecipe();if((e.key==="Enter"||e.key===" ")&&e.target.matches(".steps li")){e.preventDefault();e.target.classList.toggle("done")}});
+
+function needs(){const n={};plan.forEach(i=>{for(const[k,a]of Object.entries(R[i][5]))n[k]=(n[k]||0)+a*ppl()/R[i][4]});return n}
+function renderPlan(){
+ $("pcnt").textContent=plan.length;
+ $("meals").innerHTML=plan.length?plan.map(i=>`<div class="meal"><button class="open" data-open="${i}">${esc(R[i][0])}</button><button class="rm" data-rm="${i}">Noņemt</button></div>`).join(""):'<div class="empty">Vēl nav izvēlētu ēdienu. Spied "Gatavot šo" pie kāda ēdiena.</div>';
+ const need=needs();let tot=0;
+ const rows=Object.keys(need).sort((a,b)=>ING[a][0].localeCompare(ING[b][0],"lv")).map(k=>{const p=need[k]*price(k);tot+=p;return `<tr><td>${esc(ING[k][0])}</td><td class="r">${fmtAmt(need[k],ING[k][1])}</td><td class="r">${eur(p)}</td></tr>`});
+ $("shop").innerHTML=rows.join("")||'<tr><td colspan="3" class="note">Saraksts parādīsies, kad izvēlēsies ēdienus.</td></tr>';
+ $("total").textContent=eur(tot);
+ $("spices").innerHTML=plan.length?`<h3 style="font-size:17px;margin-top:16px">Garšvielas un mērces (pārbaudi, vai ir mājās)</h3><ul class="spl">${plan.map(i=>`<li><b>${esc(R[i][0])}:</b> ${esc(R[i][6])}</li>`).join("")}</ul>`:"";
+}
+$("meals").addEventListener("click",e=>{const o=e.target.closest("[data-open]");if(o){openRecipe(+o.dataset.open);return}
+ const b=e.target.closest("[data-rm]");if(!b)return;plan=plan.filter(i=>i!==+b.dataset.rm);save();renderPlan();renderCards()});
+$("copy").addEventListener("click",async()=>{const need=needs();
+ const txt="Vakariņas: "+plan.map(i=>R[i][0]).join(", ")+"\n\nRimi iepirkumi:\n"+Object.keys(need).map(k=>"- "+ING[k][0]+": "+fmtAmt(need[k],ING[k][1])).join("\n")+"\n\nGaršvielas:\n"+plan.map(i=>"- "+R[i][0]+": "+R[i][6]).join("\n");
+ try{await navigator.clipboard.writeText(txt);$("copied").textContent="Nokopēts. Vari ielīmēt ziņā vai piezīmēs."}catch(e){$("copied").textContent="Kopēšana šeit nav atļauta; iezīmē sarakstu ar roku."}});
+
+function renderPrices(){const q=$("q").value.toLowerCase();
+ $("ptab").innerHTML=Object.keys(ING).filter(k=>ING[k][0].toLowerCase().includes(q)).map(k=>`<tr><td>${esc(ING[k][0])}<div class="note">par ${ING[k][1]==="gab"?"gabalu":ING[k][1]==="l"?"litru":"kg"}</div></td><td class="r"><input inputmode="decimal" aria-label="${esc(ING[k][0])} cena" data-k="${k}" class="${isEd(k)?"ed":""}" value="${price(k).toFixed(2).replace(".",",")}"></td></tr>`).join("")}
+$("ptab").addEventListener("change",e=>{const t=e.target;if(!t.dataset.k)return;const v=parseFloat(t.value.replace(",","."));
+ if(isNaN(v)||v<0){t.value=price(t.dataset.k).toFixed(2).replace(".",",");return}
+ ovr[t.dataset.k]={v,d:LIVE.date};ls.set("rimi",ovr);t.classList.add("ed");renderCards();renderPlan()});
+$("q").addEventListener("input",renderPrices);
+$("reset").addEventListener("click",()=>{ovr={};ls.set("rimi",ovr);renderPrices();renderCards();renderPlan()});
+
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{
+ document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x===b));
+ ["pick","plan","prices"].forEach(t=>$(t).hidden=t!==b.dataset.tab);if(b.dataset.tab==="prices")renderPrices();window.scrollTo(0,0)}));
+
+const dl=LIVE.date?LIVE.date.split("-").reverse().join("."):"";
+$("srcnote").textContent=dl?`Cenas no rimi.lv e-veikala, atjaunotas ${dl}.`:"";
+$("pnote").textContent=`Cenas no rimi.lv e-veikala${dl?", atjaunotas "+dl:""}; tās automātiski atjaunojas katru pirmdienu. Ja veikalā redzi citu cenu, ieraksti to: tā iezīmēsies dzeltena un būs spēkā līdz nākamajai atjaunošanai.`;
+$("fppl").value=ls.get("ppl","4");
+plan=plan.filter(i=>R[i]);
+shown=Array.isArray(shown)?shown.filter(o=>o&&R[o.i]):[];
+if(shown.length<5)deal();else renderCards();
+renderPlan();
+}
+</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}</script>
+</body>
+</html>
